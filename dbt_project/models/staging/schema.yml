@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: stg_taxi_zone_lookup
+    description: Cleaned NYC taxi zone reference lookup table.
+    columns:
+      - name: location_id
+        description: Primary key identifying an NYC taxi zone.
+        data_tests:
+          - not_null
+          - unique
+      - name: borough
+        description: Borough name (missing/N/A mapped to Unknown).
+        data_tests:
+          - not_null
+
+  - name: stg_yellow_tripdata
+    description: >
+      Deduplicated, typed Yellow Taxi trips filtered to valid passenger_count > 0,
+      trip_distance_miles > 0, total_amount_usd >= 0, dropoff_datetime >= pickup_datetime,
+      and pickup_datetime within the source file's month. Excludes null-passenger Flex Fare
+      trips (payment_type = 0).
+    columns:
+      - name: trip_id
+        description: Deterministic MD5 surrogate key built from natural trip attributes.
+        data_tests:
+          - not_null
+          - unique
+      - name: pickup_datetime
+        description: Timestamp when the taximeter was engaged.
+        data_tests:
+          - not_null
+      - name: payment_type
+        description: Numeric payment code (0=Flex Fare, 1=Card, 2=Cash, 3=No charge, 4=Dispute, 5=Unknown, 6=Voided).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4, 5, 6]
+                quote: false

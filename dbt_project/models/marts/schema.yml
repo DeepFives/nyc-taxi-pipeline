@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: dim_taxi_zones
+    description: Taxi zone dimension table keyed by location_id.
+    columns:
+      - name: location_id
+        description: Primary key for taxi zones.
+        data_tests:
+          - not_null
+          - unique
+
+  - name: fct_trips
+    description: Trip-grain fact table enriched with pickup/dropoff zone names and unit metrics.
+    columns:
+      - name: trip_id
+        description: Primary key matching stg_yellow_tripdata.
+        data_tests:
+          - not_null
+          - unique
+      - name: pickup_location_id
+        description: Foreign key to dim_taxi_zones for pickup location.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_taxi_zones')
+                field: location_id
+      - name: dropoff_location_id
+        description: Foreign key to dim_taxi_zones for dropoff location.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_taxi_zones')
+                field: location_id
+
+  - name: fct_daily_zone_revenue
+    description: Daily trip count, distance, duration, and revenue metrics per pickup zone.
+    columns:
+      - name: daily_zone_revenue_id
+        description: Deterministic key for (trip_date, pickup_location_id).
+        data_tests:
+          - not_null
+          - unique
+      - name: total_revenue_usd
+        description: Sum of total_amount_usd for the day and pickup zone.
+        data_tests:
+          - not_null

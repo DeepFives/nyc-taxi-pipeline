@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Raw NYC TLC data loaded by src/ingest_taxi_data.py
+    tables:
+      - name: yellow_tripdata
+        description: Raw monthly Yellow Taxi trip records
+      - name: taxi_zone_lookup
+        description: Taxi zone ID to borough/zone lookup CSV

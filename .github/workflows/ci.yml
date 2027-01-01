@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  lint-and-dbt-build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: nyc_taxi
+          POSTGRES_USER: de_user
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U de_user -d nyc_taxi"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: nyc_taxi
+      POSTGRES_USER: de_user
+      POSTGRES_PASSWORD: ci_password
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5 # update to latest major tag if desired
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --frozen --dev
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Apply raw schema DDL (if present)
+        if: hashFiles('sql/init_raw.sql') != ''
+        run: |
+          uv run python -c "
+          import os
+          from pathlib import Path
+          import psycopg
+          sql = Path('sql/init_raw.sql').read_text(encoding='utf-8')
+          with psycopg.connect(
+              host=os.environ['POSTGRES_HOST'],
+              port=int(os.environ['POSTGRES_PORT']),
+              dbname=os.environ['POSTGRES_DB'],
+              user=os.environ['POSTGRES_USER'],
+              password=os.environ['POSTGRES_PASSWORD'],
+              autocommit=True,
+          ) as con:
+              with con.cursor() as cur:
+                  cur.execute(sql)
+          "
+
+      - name: Run dbt build against ephemeral Postgres 17 (if present)
+        if: hashFiles('dbt_project/dbt_project.yml') != ''
+        working-directory: dbt_project
+        run: uv run dbt build --profiles-dir .

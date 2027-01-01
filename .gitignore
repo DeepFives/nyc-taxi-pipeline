@@ -1,0 +1,16 @@
+# Local raw downloads
+data/
+
+# Secrets / connection config
+.env
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+
+# dbt artifacts
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
